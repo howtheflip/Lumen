@@ -57,7 +57,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
+            versionNameSuffix = "-fork.4"
         }
         release {
             isMinifyEnabled = true
