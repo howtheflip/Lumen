@@ -100,6 +100,7 @@ data class SettingsBackup(
             .put("homeBackground", ui.homeBackground.name)
             .put("shuffleWallpapers", ui.shuffleWallpapers)
             .put("startUpSound", ui.startUpSound)
+            .put("hiddenHomeSections", JSONArray(ui.hiddenHomeSections.sorted()))
             .put("spotlight", JSONObject()
                 .put("capturesCard", ui.spotlight.capturesCard)
                 .put("activityCard", ui.spotlight.activityCard)
@@ -234,6 +235,9 @@ data class SettingsBackup(
                     homeBackground = enumOr(ui.optString("homeBackground"), current.ui.homeBackground),
                     shuffleWallpapers = bool(ui, "shuffleWallpapers", current.ui.shuffleWallpapers),
                     startUpSound = bool(ui, "startUpSound", current.ui.startUpSound),
+                    hiddenHomeSections = ui.optJSONArray("hiddenHomeSections")?.let { list ->
+                        (0 until list.length()).map { list.optString(it) }.filter { it.isNotBlank() }.toSet()
+                    } ?: current.ui.hiddenHomeSections,
                     spotlight = current.ui.spotlight.let { s ->
                         SpotlightSettings(
                             capturesCard = bool(spotlight, "capturesCard", s.capturesCard),

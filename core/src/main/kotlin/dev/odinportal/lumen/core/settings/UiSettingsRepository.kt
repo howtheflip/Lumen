@@ -60,6 +60,8 @@ data class UiSettings(
     val hideNotInstalled: Boolean = false,
     /** Games get a platform tab of their own (each console's ROMs, PC, Android) without being put in one by hand. */
     val autoPlatforms: Boolean = false,
+    /** Navigation sections hidden in every home layout; games remain in the library and search. */
+    val hiddenHomeSections: Set<String> = emptySet(),
     /**
      * A second screen (the AYN Thor's lower panel) shows the focused or running game's art. On by default only on the Thor:
      * a device plugged into a TV can see the TV as a second screen, and games must go to the TV there.

@@ -166,6 +166,7 @@ class DataStoreUiSettingsRepository(private val context: Context) : UiSettingsRe
             storeHideOwned = this[Keys.STORE_HIDE_OWNED] ?: defaults.storeHideOwned,
             hideNotInstalled = this[Keys.HIDE_NOT_INSTALLED] ?: defaults.hideNotInstalled,
             autoPlatforms = this[Keys.AUTO_PLATFORMS] ?: defaults.autoPlatforms,
+            hiddenHomeSections = this[Keys.HIDDEN_HOME_SECTIONS] ?: defaults.hiddenHomeSections,
             secondScreen = this[Keys.SECOND_SCREEN] ?: defaults.secondScreen,
             perfOverlay = (this[Keys.PERF_OVERLAY] ?: defaults.perfOverlay).coerceIn(0, 4),
             storeArtBackground = this[Keys.STORE_ART_BACKGROUND] ?: defaults.storeArtBackground,
@@ -319,6 +320,7 @@ class DataStoreUiSettingsRepository(private val context: Context) : UiSettingsRe
         this[Keys.STORE_HIDE_OWNED] = settings.storeHideOwned
         this[Keys.HIDE_NOT_INSTALLED] = settings.hideNotInstalled
         this[Keys.AUTO_PLATFORMS] = settings.autoPlatforms
+        this[Keys.HIDDEN_HOME_SECTIONS] = settings.hiddenHomeSections
         this[Keys.SECOND_SCREEN] = settings.secondScreen
         this[Keys.PERF_OVERLAY] = settings.perfOverlay
         this[Keys.STORE_ART_BACKGROUND] = settings.storeArtBackground
@@ -403,6 +405,7 @@ class DataStoreUiSettingsRepository(private val context: Context) : UiSettingsRe
         val STORE_HIDE_OWNED = booleanPreferencesKey("store_hide_owned")
         val HIDE_NOT_INSTALLED = booleanPreferencesKey("hide_not_installed")
         val AUTO_PLATFORMS = booleanPreferencesKey("auto_platforms")
+        val HIDDEN_HOME_SECTIONS = stringSetPreferencesKey("hidden_home_sections")
         val SECOND_SCREEN = booleanPreferencesKey("second_screen")
         val PERF_OVERLAY = intPreferencesKey("perf_overlay")
         // "_v2": off became the default, the theme's wallpaper behind the Store (user 2026-12-07); the old key held on for everyone

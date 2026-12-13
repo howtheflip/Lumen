@@ -449,17 +449,23 @@ fun HomeScreen(controller: ShellController, entry: BackStackEntry) {
     // apps pinned to Home (Apps > Pin to home): tiles in All, but not games
     val pinnedAppList by deps.preferences.pinnedApps.collectAsStateWithLifecycle()
     val pinnedApps = remember(pinnedAppList) { pinnedAppList.toSet() }
-    val tabs: List<HomeTab> = remember(library, installed, platforms, tabOrder, autoPlatforms, pinnedApps) {
-        orderedTabs(homeTabs(library, installed, platforms, autoPlatforms, pinnedApps), tabOrder)
+    val hiddenSections = deps.uiSettings.collectAsStateWithLifecycle().value.hiddenHomeSections
+    // Explicit Search/Move actions may need All even when it is absent from ordinary navigation.
+    var showAllForAction by rememberSaveable { mutableStateOf(false) }
+    val tabs: List<HomeTab> = remember(library, installed, platforms, tabOrder, autoPlatforms, pinnedApps, hiddenSections, showAllForAction) {
+        val visible = visibleHomeTabs(orderedTabs(homeTabs(library, installed, platforms, autoPlatforms, pinnedApps), tabOrder), hiddenSections)
+        if (showAllForAction && SourceTab.ALL !in visible) visible + SourceTab.ALL else visible
     }
     // Settings > Start-up > Opens on: the chosen source, or the last one (a source not shown falls back to All)
     var tabName by rememberSaveable { mutableStateOf(startTabName(deps.preferences.homeStartTab.value, deps.preferences.lastHomeTab.value)) }
-    val tab: HomeTab = tabs.firstOrNull { it.name == tabName } ?: SourceTab.ALL
+    val tab: HomeTab = tabs.firstOrNull { it.name == tabName } ?: tabs.firstOrNull { it == SourceTab.ALL } ?: tabs.first()
     val collections by controller.collections.all.collectAsStateWithLifecycle()
     // the Emulators tab adds a filter per console after the built-in ones, before the collections
-    val filters = remember(collections, tab, library) {
+    val filters = remember(collections, tab, library, hiddenSections, showAllForAction) {
         val base = homeFilters(collections)
-        if (tab == SourceTab.EMULATION) base.take(HomeFilter.entries.size) + systemFilters(library) + base.drop(HomeFilter.entries.size) else base
+        val available = if (tab == SourceTab.EMULATION) base.take(HomeFilter.entries.size) + systemFilters(library) + base.drop(HomeFilter.entries.size) else base
+        val visible = visibleHomeFilters(available, hiddenSections)
+        if (showAllForAction && HomeFilter.ALL !in visible) visible + HomeFilter.ALL else visible
     }
     // Settings > Start-up > Starting filter
     var filterKey by rememberSaveable { mutableStateOf(startFilterKey(deps.preferences.homeStartFilter.value)) }
@@ -673,6 +679,7 @@ fun HomeScreen(controller: ShellController, entry: BackStackEntry) {
         val game = games.firstOrNull { it.id == id }
         if (game == null) {
             if (tab != SourceTab.ALL || filter != HomeFilter.ALL) {
+                showAllForAction = true
                 tabName = SourceTab.ALL.name
                 filterKey = HomeFilter.ALL.key
             } else {
@@ -690,6 +697,7 @@ fun HomeScreen(controller: ShellController, entry: BackStackEntry) {
 
     fun switchTab(target: HomeTab, keepTopFocus: Boolean) {
         if (target == tab) return
+        if (target != SourceTab.ALL) showAllForAction = false
         controller.sounds.play(UiSound.MOVE)
         tabName = target.name
         deps.preferences.setLastHomeTab(target.name)
@@ -779,11 +787,11 @@ fun HomeScreen(controller: ShellController, entry: BackStackEntry) {
     // Art Book: its sections, its selection (kept while browsing one), and the way in and out of the browse view
     val artBook = rememberArtBookState()
     val artBookSettings = uiSettings.artBook
-    val artSections = remember(views, platforms, chosenMode, collectionOrder, artBookSettings, pinnedApps) {
+    val artSections = remember(views, platforms, chosenMode, collectionOrder, artBookSettings, pinnedApps, hiddenSections) {
         if (chosenMode != HomeMode.ART_BOOK) return@remember emptyList()
         // Game art on every panel: no panel leaves its game's picture to the others for the theme's own
         val shipped = if (artBookSettings.panelArt == dev.odinportal.lumen.core.settings.ArtBookPanelArt.GAMES) emptySet() else ArtBookAssets.art
-        artBookSections(views, platforms, shipped, collectionOrder, sources = artBookSettings.sources, systems = artBookSettings.systems, pinnedApps = pinnedApps)
+        artBookSections(views, platforms, shipped, collectionOrder, sources = artBookSettings.sources, systems = artBookSettings.systems, pinnedApps = pinnedApps, hiddenSections = hiddenSections)
     }
     val artEntries = remember(artSections) { artSections.map { it.entry } }
     val artGames = remember(artSections) { artSections.associate { it.entry.key to it.games } }
@@ -834,6 +842,7 @@ fun HomeScreen(controller: ShellController, entry: BackStackEntry) {
 
     /** Back to the carousel, on the section it left (the row's tab and filter go back to All so focus has a home). */
     fun closeArtBook() {
+        showAllForAction = false
         if (!artBookBrowsing) return
         artBookBrowsing = false
         sortOpen = false
@@ -918,6 +927,7 @@ fun HomeScreen(controller: ShellController, entry: BackStackEntry) {
     LaunchedEffect(toMove, rowGames, mode) {
         val id = toMove ?: return@LaunchedEffect
         if (mode != HomeMode.SPOTLIGHT) return@LaunchedEffect
+        showAllForAction = true
         if (tab != SourceTab.ALL || filter != HomeFilter.ALL) {
             tabName = SourceTab.ALL.name
             filterKey = HomeFilter.ALL.key

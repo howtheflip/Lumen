@@ -58,7 +58,7 @@ val SETTINGS_LAYOUT: Map<SettingsGroup, List<SettingsSection>> = linkedMapOf(
     SettingsGroup.START_UP to listOf(
         SettingsSection(
             "Home",
-            listOf("use_as_home", "home_view", SettingsKeys.HOME_START_TAB, SettingsKeys.HOME_START_FILTER, SettingsKeys.TAB_ORDER, SettingsKeys.COLLECTION_ORDER),
+            listOf("use_as_home", "home_view", SettingsKeys.HOME_START_TAB, SettingsKeys.HOME_START_FILTER, SettingsKeys.TAB_ORDER, SettingsKeys.HOME_SECTIONS, SettingsKeys.COLLECTION_ORDER),
         ),
         // what the home shows and what the top bar holds live here, where they're looked for (user, 2026-12-10: "I expect a
         // setting in Home Screen but it's not there")

@@ -27,6 +27,8 @@ downloads altogether, in Settings > Art and Downloads.
 
 ## On your device only
 
+- **Home section visibility:** kept in local settings and the backups you choose to make; hiding a category does not remove its games.
+
 - **Steam sign-in:** optional, by QR code. The sign-in is stored encrypted with a key held by Android's Keystore.
   A profile can have its own Steam sign-in and Web API key (encrypted the same way) and its own owned-games list;
   removing the profile or signing it out of Steam deletes them.

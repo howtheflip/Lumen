@@ -16,6 +16,15 @@ import org.robolectric.annotation.Config
 class DataStoreUiSettingsRepositoryTest {
     private val repository = DataStoreUiSettingsRepository(RuntimeEnvironment.getApplication())
 
+    @Test
+    fun homeSectionVisibilityIsKeptAcrossRepositoryInstances() = runBlocking {
+        val hidden = setOf("all", "source:ANDROID", "system:n64", "platform:auto:pc")
+        repository.update { it.copy(hiddenHomeSections = hidden) }
+        assertEquals(hidden, DataStoreUiSettingsRepository(RuntimeEnvironment.getApplication()).settings.first().hiddenHomeSections)
+        repository.update { it.copy(hiddenHomeSections = emptySet()) }
+        assertEquals(emptySet<String>(), repository.settings.first().hiddenHomeSections)
+    }
+
     /** Emulator choices start empty (first installed), come back as written and can be taken away again. */
     @Test
     fun emulatorChoicesAreKeptAndReadBack() = runBlocking {

@@ -200,12 +200,13 @@ fun artBookSections(
     systems: Boolean = true,
     /** Apps pinned to Home: in All's panel, not a source's. */
     pinnedApps: Set<String> = emptySet(),
+    hiddenSections: Set<String> = emptySet(),
 ): List<ArtBookSection> {
     if (games.isEmpty()) return emptyList()
     val used = HashSet<String>()
     val out = ArrayList<ArtBookSection>()
-    fun add(key: String, label: String, target: ArtBookTarget, group: ArtBookGroup, members: List<GameView>, source: SourceTab? = null) {
-        if (members.isEmpty()) return
+    fun add(key: String, label: String, target: ArtBookTarget, group: ArtBookGroup, members: List<GameView>, source: SourceTab? = null, visibilityKey: String = key, force: Boolean = false) {
+        if (members.isEmpty() || (!force && visibilityKey in hiddenSections)) return
         val asset = ArtBookAssets.nameFor(key)
         val arts = panelArts(members, used)
         // a panel with the theme's own art leaves its game's picture to the panels without
@@ -225,8 +226,9 @@ fun artBookSections(
         add(system.key, system.label, ArtBookTarget(SourceTab.EMULATION.name, system.key), ArtBookGroup.SYSTEMS, games.filter { system.matches(it) })
     }
     for (platform in platformTabs(platforms, games.map { it.entry })) {
-        add(platform.name, platform.label, ArtBookTarget(platform.name, HomeFilter.ALL.key), ArtBookGroup.PLATFORMS, games.filter { platform.matches(it.entry) })
+        add(platform.name, platform.label, ArtBookTarget(platform.name, HomeFilter.ALL.key), ArtBookGroup.PLATFORMS, games.filter { platform.matches(it.entry) }, visibilityKey = homeSectionKey(platform))
     }
+    if (out.isEmpty()) add("all", HomeFilter.ALL.label, ArtBookTarget(SourceTab.ALL.name, HomeFilter.ALL.key), ArtBookGroup.COLLECTIONS, all, force = true)
     return out
 }
 

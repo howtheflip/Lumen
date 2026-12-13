@@ -40,6 +40,14 @@ class SettingsBackupTest {
     )
 
     @Test
+    fun sectionVisibilityRoundTripsAndAnOldBackupKeepsCurrentChoices() {
+        val hidden = current.copy(ui = current.ui.copy(hiddenHomeSections = setOf("all", "source:ANDROID", "system:gba")))
+        assertEquals(hidden.ui.hiddenHomeSections, SettingsBackup.fromJson(hidden.toJson(), current).ui.hiddenHomeSections)
+        assertEquals(hidden.ui.hiddenHomeSections, SettingsBackup.fromJson("""{"lumenBackup":1}""", hidden).ui.hiddenHomeSections)
+        assertEquals(emptySet<String>(), SettingsBackup.fromJson(current.toJson(), hidden).ui.hiddenHomeSections)
+    }
+
+    @Test
     fun aBackupReadsBackAsItWasSaved() {
         val saved = current.copy(
             swapConfirmBack = true,

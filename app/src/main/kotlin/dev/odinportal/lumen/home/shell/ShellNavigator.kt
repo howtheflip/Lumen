@@ -49,6 +49,7 @@ sealed interface Destination {
     data object Capabilities : Destination
     data object HiddenGames : Destination
     data object TabOrder : Destination
+    data object HomeSections : Destination
     data object CustomEmulators : Destination
     data object About : Destination
     data object Onboarding : Destination

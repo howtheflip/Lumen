@@ -320,6 +320,7 @@ private fun DestinationHost(controller: ShellController, saveableStateHolder: Sa
                 Destination.Capabilities -> CapabilitiesScreen(controller, entry)
                 Destination.HiddenGames -> HiddenGamesScreen(controller, entry)
                 Destination.TabOrder -> dev.odinportal.lumen.home.screens.TabOrderScreen(controller, entry)
+                Destination.HomeSections -> dev.odinportal.lumen.home.screens.HomeSectionsScreen(controller, entry)
                 Destination.CustomEmulators -> dev.odinportal.lumen.home.screens.CustomEmulatorsScreen(controller, entry)
                 Destination.About -> AboutScreen(controller, entry)
                 Destination.Onboarding -> OnboardingScreen(controller, entry)

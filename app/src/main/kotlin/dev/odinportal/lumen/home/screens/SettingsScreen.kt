@@ -130,6 +130,7 @@ object SettingsKeys {
     const val HIDE_NOT_INSTALLED = "hide_not_installed"
     const val SECOND_SCREEN = "second_screen"
     const val TAB_ORDER = "tab_order"
+    const val HOME_SECTIONS = "home_sections"
     const val CUSTOM_EMULATORS = "custom_emulators"
     const val STORE_ART_BACKGROUND = "store_art_background"
     const val PROFILES = "profiles"
@@ -710,6 +711,11 @@ fun SettingsScreen(controller: ShellController, entry: BackStackEntry) {
             onActivate = { controller.navigate(Destination.TabOrder) },
             trailingText = if (tabOrder.isEmpty()) null else "Custom",
             trailingColor = Lumen.colors.ink70,
+        ),
+        SettingsItem.Action(
+            key = SettingsKeys.HOME_SECTIONS,
+            label = "Home sections",
+            onActivate = { controller.navigate(Destination.HomeSections) },
         ),
         *startUpItems(
             homeStartTab, homeStartFilter, startUpAnimation,
