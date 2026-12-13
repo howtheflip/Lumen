@@ -1033,7 +1033,9 @@ class SteamMetadataRepository(
         if (!wanted.gameArt) collected = collected?.withoutImages()
         var trailerCheckedAt = 0L
         if (collected != null && collected.trailers.isEmpty() && wanted.trailers) {
-            val lookup = youtubeTrailers(title, existing)
+            val context = trailerContext(game)
+            val cached = existing?.takeUnless { force && context != null }
+            val lookup = youtubeTrailers(title, cached, context)
             trailerCheckedAt = lookup.checkedAt
             val found = if (wanted.gameArt) lookup.trailers else lookup.trailers.map { it.copy(posterUri = null) }
             collected = collected.copy(trailers = found)
@@ -1239,16 +1241,23 @@ class SteamMetadataRepository(
 
     private class TrailerLookup(val trailers: List<Trailer>, val checkedAt: Long)
 
-    /** The stored YouTube trailer while its lookup is under 30 days old, else a new lookup. */
-    private suspend fun youtubeTrailers(title: String, existing: MetadataEntity?): TrailerLookup {
+    private fun trailerContext(game: GameEntity): TrailerSearchContext? =
+        game.launchExtras[dev.odinportal.lumen.core.library.Emulation.EXTRA_SYSTEM]
+            ?.let(dev.odinportal.lumen.core.library.Emulation::system)
+            ?.let { TrailerSearchContext(it.id, it.name) }
+
+    /** The stored YouTube trailer while its lookup is under 30 days old and still matches the game. */
+    private suspend fun youtubeTrailers(title: String, existing: MetadataEntity?, context: TrailerSearchContext?): TrailerLookup {
         val now = clock()
-        if (existing != null && now - existing.trailerCheckedAt < IngestPolicy.TRAILER_LOOKUP_MS) {
+        if (existing != null && existing.trailerCheckedAt > 0 && now - existing.trailerCheckedAt < IngestPolicy.TRAILER_LOOKUP_MS) {
             val kept = MetadataMapping.decodeTrailers(existing.trailersJson)
                 .mapNotNull { trailer -> trailer.youtubeId?.let { trailer.copy(posterUri = YouTubeTrailers.posterUrl(it)) } }
-            return TrailerLookup(kept, existing.trailerCheckedAt)
+            if (kept.all { YouTubeTrailers.matchesContext(title, it.title, context) }) {
+                return TrailerLookup(kept, existing.trailerCheckedAt)
+            }
         }
         return try {
-            TrailerLookup(listOfNotNull(trailerSearch.find(title)), now)
+            TrailerLookup(listOfNotNull(trailerSearch.find(title, context)), now)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -1265,7 +1274,7 @@ class SteamMetadataRepository(
      * too when [posters] (Game art on).
      */
     private suspend fun refreshYoutubeTrailer(row: MetadataEntity, title: String, posters: Boolean) {
-        val lookup = youtubeTrailers(title, row.copy(trailerCheckedAt = 0))
+        val lookup = youtubeTrailers(title, row.copy(trailerCheckedAt = 0), gameDao.get(row.gameId)?.let(::trailerContext))
         val artDir = (row.heroUri ?: row.coverUri)?.takeIf { posters }
             ?.let { Uri.parse(it).path }?.let { File(it).parentFile }?.takeIf { it.isDirectory }
         var bytes = row.artBytes

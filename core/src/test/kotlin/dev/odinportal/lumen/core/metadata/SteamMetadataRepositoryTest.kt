@@ -163,6 +163,33 @@ class SteamMetadataRepositoryTest {
     }
 
     @Test
+    fun romPreviewUsesItsConsoleAndForcedRefreshBypassesTheTrailerCache() = runBlocking {
+        val id = "rom:n64:mario"
+        http.routes += Route({ it.endsWith("/api/igdb/search") }) {
+            """{"data":[{"id":1074,"name":"Super Mario 64","platforms_expanded":[{"slug":"n64"}]}]}""".toByteArray()
+        }
+        http.routes += Route({ it.endsWith("/api/igdb/game/1074") }) {
+            """{"data":{"id":1074,"name":"Super Mario 64","summary":"Nintendo 64 platformer"}}""".toByteArray()
+        }
+        http.routes += Route({ "youtube.com/results" in it }) {
+            """var ytInitialData = {"videoRenderer":{"videoId":"abcdefghijk","title":{"simpleText":"Super Mario 64 Nintendo 64 Official Trailer"},"lengthText":{"simpleText":"1:00"}}};""".toByteArray()
+        }
+        http.routes += Route({ "i.ytimg.com/vi/abcdefghijk/" in it }) { jpeg(480, 360) }
+        source.games = listOf(DiscoveredGame(
+            id, "Super Mario 64", "", null, GameSource.EMULATION,
+            launchExtras = mapOf(dev.odinportal.lumen.core.library.Emulation.EXTRA_SYSTEM to "n64"),
+        ))
+        val (_, repo) = start()
+        assertEquals("abcdefghijk", awaitMetadata(repo, id).trailers.single().youtubeId)
+        val query = YouTubeTrailers.searchUrl("Super Mario 64", TrailerSearchContext("n64", "Nintendo 64"))
+        assertEquals(1, http.requested.count { it == query })
+        now += DAY
+        repo.requestIngest(listOf(id), force = true)
+        awaitFetchedAfter(repo, id, now - 1)
+        assertEquals(2, http.requested.count { it == query })
+    }
+
+    @Test
     fun youTubeIsAskedAtMostOnceEvery30Days() = runBlocking {
         serveGenshinOnIgdbAndYouTube()
         source.games = listOf(DiscoveredGame(GENSHIN, "Genshin Impact", "com.miHoYo.GenshinImpact", null, GameSource.ANDROID_NATIVE))

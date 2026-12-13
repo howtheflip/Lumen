@@ -21,6 +21,29 @@ class YouTubeTrailersTest {
     private fun result(title: String, seconds: Int?) = YouTubeTrailers.Result("abcdefghijk", title, seconds)
 
     @Test
+    fun romSearchIncludesItsConsoleAndPrefersTheOriginalPlatform() {
+        val n64 = TrailerSearchContext("n64", "Nintendo 64")
+        assertTrue(YouTubeTrailers.searchUrl("Super Mario 64", n64).contains("Super+Mario+64+Nintendo+64+official+trailer"))
+        val neutral = result("Super Mario 64 Official Trailer", 120)
+        val original = result("Super Mario 64 Nintendo 64 Official Trailer", 120)
+        val remake = result("Super Mario 64 DS Nintendo DS Trailer", 120)
+        assertEquals(original, YouTubeTrailers.pick("Super Mario 64", listOf(remake, neutral, original), n64))
+        assertNull(YouTubeTrailers.pick("Super Mario 64", listOf(remake), n64))
+    }
+
+    @Test
+    fun remakesPortsAndNumberedSequelsDoNotReplaceTheRequestedGame() {
+        val snes = TrailerSearchContext("snes", "SNES")
+        for (title in listOf("Chrono Trigger Remake Official Trailer", "Chrono Trigger Nintendo DS Trailer", "Chrono Trigger 2 Trailer")) {
+            assertNull(title, YouTubeTrailers.pick("Chrono Trigger", listOf(result(title, 120)), snes))
+        }
+        assertTrue(YouTubeTrailers.matchesContext("Metroid Prime Remastered", "Metroid Prime Remastered Official Trailer", null))
+        assertTrue(YouTubeTrailers.matchesContext("Chrono Trigger", "Chrono Trigger 1995 Trailer", snes))
+        assertTrue(YouTubeTrailers.matchesContext("PC Kid", "PC Kid Official Trailer", TrailerSearchContext("pcengine", "PC Engine")))
+        assertFalse(YouTubeTrailers.matchesContext("Metroid Prime", "Metroid Prime Remastered Trailer", TrailerSearchContext("gc", "GameCube")))
+    }
+
+    @Test
     fun resultsPageRenderersAreParsedInOrder() {
         val results = YouTubeTrailers.parseResults(fixture("genshin_results.html"))
 
